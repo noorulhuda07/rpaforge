@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 export interface SpinnerProps {
   size?: 'sm' | 'md' | 'lg';
@@ -12,9 +12,33 @@ const sizeClasses = {
 };
 
 export function Spinner({ size = 'md', className = '' }: SpinnerProps) {
+  const ref = useRef<SVGSVGElement>(null);
+  const angle = useRef(0);
+  const frame = useRef<number>();
+
+  useEffect(() => {
+    const animate = () => {
+      angle.current += 4;
+
+      if (ref.current) {
+        ref.current.style.transform = `rotate(${angle.current}deg)`;
+      }
+
+      frame.current = requestAnimationFrame(animate);
+    };
+
+    frame.current = requestAnimationFrame(animate);
+
+    return () => {
+      if (frame.current) cancelAnimationFrame(frame.current);
+    };
+  }, []);
+
   return (
     <svg
-      className={`animate-spin ${sizeClasses[size]} ${className}`}
+      ref={ref}
+      className={`${sizeClasses[size]} ${className}`}
+      style={{ transformOrigin: 'center' }}
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"
@@ -43,11 +67,17 @@ export interface LoadingOverlayProps {
   progress?: number;
 }
 
-export function LoadingOverlay({ isVisible, message = 'Loading...', progress }: LoadingOverlayProps) {
+export function LoadingOverlay({
+  isVisible,
+  message = 'Loading...',
+  progress,
+}: LoadingOverlayProps) {
   if (!isVisible) return null;
 
   const hasProgress = typeof progress === 'number' && progress >= 0;
-  const clampedProgress = hasProgress ? Math.min(100, Math.max(0, progress)) : 0;
+  const clampedProgress = hasProgress
+    ? Math.min(100, Math.max(0, progress))
+    : 0;
 
   return (
     <div
@@ -58,13 +88,18 @@ export function LoadingOverlay({ isVisible, message = 'Loading...', progress }: 
     >
       <div className="bg-white dark:bg-slate-800 rounded-lg p-6 shadow-xl flex flex-col items-center gap-3 min-w-[240px]">
         <Spinner size="lg" className="text-indigo-600" />
-        <p className="text-slate-700 dark:text-slate-200 text-sm text-center">{message}</p>
+
+        <p className="text-slate-700 dark:text-slate-200 text-sm text-center">
+          {message}
+        </p>
+
         {hasProgress && (
           <div className="w-full">
             <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
               <span>Progress</span>
               <span>{clampedProgress}%</span>
             </div>
+
             <div
               className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"
               role="progressbar"
@@ -90,7 +125,11 @@ export interface InlineLoadingProps {
   loadingText?: string;
 }
 
-export function InlineLoading({ isLoading, children, loadingText }: InlineLoadingProps) {
+export function InlineLoading({
+  isLoading,
+  children,
+  loadingText,
+}: InlineLoadingProps) {
   if (!isLoading) return <>{children}</>;
 
   return (
